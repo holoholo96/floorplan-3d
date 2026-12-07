@@ -292,13 +292,26 @@ const isMark = (e) => (e.h ?? 1.5) < 0.15;              // painted floor zone, n
 const isRound = (e) => ['tank', 'mixer', 'septic', 'sink'].includes(e.kind) && Math.max(e.w || 1, e.d || 1) / Math.min(e.w || 1, e.d || 1) < 1.35;
 
 function floorMark(e) {
-  const w = e.w || 1, d = e.d || 1, ppm = 64;
+  const w = e.w || 1, d = e.d || 1, ppm = 96;
   const c = document.createElement('canvas');
-  c.width = Math.min(1024, Math.ceil(w * ppm)); c.height = Math.min(1024, Math.ceil(d * ppm));
+  c.width = Math.min(2048, Math.ceil(w * ppm)); c.height = Math.min(2048, Math.ceil(d * ppm));
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(240,190,40,0.16)'; g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = 'rgba(225,165,20,0.95)'; g.lineWidth = 7; g.setLineDash([26, 16]);
-  g.strokeRect(5, 5, c.width - 10, c.height - 10);
+  g.strokeStyle = 'rgba(225,165,20,0.95)'; g.lineWidth = 9; g.setLineDash([36, 22]);
+  g.strokeRect(6, 6, c.width - 12, c.height - 12);
+  if (e.name) { // name painted on the floor, along the longer side
+    g.save(); g.translate(c.width / 2, c.height / 2);
+    const vertical = c.height > c.width * 1.2; if (vertical) g.rotate(-Math.PI / 2);
+    const L = vertical ? c.height : c.width, S = vertical ? c.width : c.height;
+    const lines = wrapText(e.name, L / S > 3 ? 40 : 16);
+    let fs = Math.min(S * 0.5 / lines.length, 0.45 * ppm);
+    g.font = `600 ${fs}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+    const tw = Math.max(...lines.map(l => g.measureText(l).width));
+    if (tw > L * 0.86) { fs *= L * 0.86 / tw; g.font = `600 ${fs}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`; }
+    g.fillStyle = 'rgba(150,105,0,0.9)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * 1.15));
+    g.restore();
+  }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.012; m.receiveShadow = true; m.renderOrder = 2;
@@ -434,11 +447,9 @@ function buildEquipment(e) {
   const eh = e.kind === 'septic' ? 0.6 : h;
   if (kind !== 'mark') colliders.push({ cx: e.x, cz: e.z, ux, uz, hl: w / 2, ht: d / 2, round: isRound(e) ? r : 0 });
 
-  if (e.name) {
-    const lab = kind === 'mark'
-      ? makeLabel(e.name, { lineH: 0.2, maxChars: 18, bg: 'rgba(225,165,20,0.88)', color: '#1d1600', bold: false })
-      : makeLabel(e.name, { lineH: 0.2, maxChars: 18, bg: 'rgba(30,40,52,0.82)', color: '#ffffff', bold: false });
-    lab.position.set(e.x, kind === 'mark' ? 0.6 : eh + (e.kind === 'oven' ? 1.6 : 0.5), e.z); lab.userData.kind = 'eq';
+  if (e.name && kind !== 'mark') {
+    const lab = makeLabel(e.name, { lineH: 0.2, maxChars: 18, bg: 'rgba(30,40,52,0.82)', color: '#ffffff', bold: false });
+    lab.position.set(e.x, eh + (e.kind === 'oven' ? 1.6 : 0.5), e.z); lab.userData.kind = 'eq';
     eqLabels.add(lab);
   }
 }
@@ -790,6 +801,14 @@ function frame() {
     const dd = Math.hypot(l.position.x - camera.position.x, l.position.z - camera.position.z);
     l.material.opacity = Math.max(0, Math.min(1, (dd - 1.5) / 3));
   } else for (const l of roomLabels.children) l.material.opacity = 1;
+  // cap on-screen label size at close range in walk mode (keep angular size constant below dMin)
+  if (state.mode === 'walk') {
+    for (const [grp, dMin] of [[roomLabels, 7], [eqLabels, 3]]) for (const l of grp.children) {
+      const dist = l.position.distanceTo(camera.position), k = Math.min(1, dist / dMin);
+      l.scale.set(l.userData.base.x * k, l.userData.base.y * k, 1);
+      if (grp === eqLabels) l.material.opacity = Math.max(0, Math.min(1, (dist - 1.2) / 1.5));
+    }
+  } else for (const l of eqLabels.children) l.material.opacity = 1;
   const r = roomAt(player.x, player.z);
   if (r !== lastRoom) { lastRoom = r; $('room').textContent = r ? (r.name || r.id) : ''; }
   renderer.render(scene, camera);
