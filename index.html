@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Цех — 3D-модель планировки</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Start screen -->
+  <div id="start" class="overlay">
+    <div class="card">
+      <h1>Цех — 3D-модель планировки</h1>
+      <p class="sub" id="planInfo">Загрузка…</p>
+      <div class="btns">
+        <button id="btnEnter" class="primary">Войти внутрь</button>
+        <button id="btnTop">Осмотреть сверху</button>
+      </div>
+      <div class="help desktop-only">
+        <b>Управление</b>
+        <ul>
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / стрелки — ходить</li>
+          <li>мышь — смотреть</li>
+          <li><kbd>Shift</kbd> — бег</li>
+          <li><kbd>V</kbd> / <kbd>Tab</kbd> — вид сверху ↔ от первого лица</li>
+          <li><kbd>Esc</kbd> — выход (освободить мышь)</li>
+          <li><kbd>C</kbd> потолок · <kbd>L</kbd> подписи · <kbd>M</kbd> миникарта · <kbd>H</kbd> справка</li>
+          <li>Вид сверху: двойной клик по полу — перейти туда; клик по миникарте — тоже</li>
+        </ul>
+      </div>
+      <div class="help touch-only">
+        <b>Управление</b>
+        <ul>
+          <li>джойстик слева внизу — ходить</li>
+          <li>проведите пальцем по экрану — смотреть</li>
+          <li>кнопка «Вид сверху» — обзор; двумя пальцами — масштаб</li>
+          <li>нажмите на миникарту — перейти в это место</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="tl">
+    <div id="topbar">
+      <button id="btnMode" title="V / Tab">Вид сверху</button>
+      <button id="btnCeil" title="C">Потолок</button>
+      <button id="btnLabels" class="on" title="L">Подписи</button>
+      <button id="btnMap" class="on" title="M">Карта</button>
+      <button id="btnHelp" title="H">?</button>
+    </div>
+    <div id="room"></div>
+    </div>
+    <canvas id="minimap"></canvas>
+    <div id="helpBox" class="hidden">
+      <b>Управление:</b> WASD — ходить, мышь — смотреть, Shift — бег, V — вид сверху, Esc — выход.
+      <span class="desktop-only">C — потолок, L — подписи, M — карта. В виде сверху: двойной клик по полу — перейти туда.</span>
+      <span class="touch-only">Джойстик — ходить, палец — смотреть, карта — переход.</span>
+    </div>
+    <div id="crosshair"></div>
+    <div id="lockHint" class="hidden">Кликните по сцене, чтобы управлять мышью</div>
+    <div id="joy" class="hidden"><div id="joyKnob"></div></div>
+  </div>
+
+  <div id="error" class="overlay hidden"><div class="card"><h1>Ошибка</h1><p id="errorText"></p></div></div>
+
+  <!-- Plan data: plan.js (real), falls back to sample-plan.js -->
+  <script src="./plan.js"></script>
+  <script>if (!window.PLAN) { document.write('<script src="./sample-plan.js"><\/script>'); }</script>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>
